@@ -983,8 +983,21 @@
     ],
     "pending": [
       "Confirmation on a pre-Haswell CPU: the chilpa#53 reporter, or Intel SDE -ivb, -snb and -wsm.",
-      "The macOS package is not rebuilt for 0.1.6; its helper is built on Apple Silicon and is unaffected.",
+      "macOS sign-in and playback were not repeated with the 0.1.6 package; they passed with 0.1.4.",
       "Owner smoke of the exact Linux ZIP."
-    ]
+    ],
+    "macos": {
+      "plugin_zip_sha256": "5b81bc52934890f9ef29d4a76b973a226cbc69c6db08ac00f37ddc7f8b2fc073",
+      "plugin_binary_sha256": "945aca213ce4f04e7923334fcc00bf4b90ad8d649e7e97793af46b4ae7358741",
+      "companion_archive_sha256": "a7d8706bc5296f86da8fbab19078cb7196a61e8c41e5a93bea386f1a66a2fdc8",
+      "python_tests": {
+        "passed": 48,
+        "skipped": 3,
+        "note": "The three tools/check-baseline tests apply to Linux x86-64 only."
+      },
+      "rust_library_tests": "142 passed, 2 ignored",
+      "rpc_smoke": "passed: release RPC, missing-helper guidance, event negotiation, signed-out discard, no false reports",
+      "exact_zip_helper": "macOS 26.6.2, Python 3.14.5: first start of the bundle from the exact ZIP answered in 9.53 s; EOF shutdown exited 0."
+    }
   }
 }
