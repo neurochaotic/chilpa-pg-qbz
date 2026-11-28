@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Refuse a Linux helper bundle that needs a newer CPU than the x86-64 baseline.
+
+PyInstaller copies the interpreter and the C libraries of the machine that
+builds the bundle. A machine compiled for its own processor (for example
+Gentoo with -march=native) hands those instructions to every user, and an
+older processor stops with "Illegal instruction" before the helper prints its
+handshake (chilpa#53, an Ivy Bridge i7-3630QM).
+"""
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+# What a compiler emits on its own when it targets Haswell or newer: BMI1/2,
+# LZCNT, MOVBE, ADX, FMA and AVX2. TZCNT is left out on purpose: an older
+# processor runs it as BSF, and baseline builds emit it too.
+NEWER_CPU = re.compile(
+    r"\s(shlx|shrx|sarx|rorx|bzhi|pdep|pext|mulx|andn|blsi|blsr|blsmsk|lzcnt|movbe|adcx|adox"
+    r"|vfn?m(?:add|sub)\w*|vpbroadcast[bwdq]|vperm2i128|vinserti128|vextracti128|vpermq|vpermd"
+    r"|vpgather\w*)\s"
+)
+# These carry newer instructions behind a CPUID check and pick the path at run
+# time: OpenSSL's libcrypto and zstd's DYNAMIC_BMI2 code in the PyPI wheel.
+RUNTIME_DISPATCH = ("libcrypto.so.", "_zstd.")
+
+
+def is_elf(path):
+    with path.open("rb") as binary:
+        return binary.read(4) == b"\x7fELF"
+
+
+def newer_instructions(path):
+    listing = subprocess.run(
+        ["objdump", "-d", "--no-show-raw-insn", str(path)], capture_output=True, text=True, check=True
+    ).stdout
+    return sorted({match.group(1) for match in NEWER_CPU.finditer(listing)})
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: tools/check-baseline BUNDLE_FOLDER")
+    folder = Path(sys.argv[1])
+    if shutil.which("objdump") is None:
+        raise SystemExit("objdump (binutils) is required to check the helper bundle")
+    found = []
+    for path in sorted(folder.rglob("*")):
+        if path.is_symlink() or not path.is_file() or not is_elf(path):
+            continue
+        if path.name.startswith(RUNTIME_DISPATCH):
+            continue
+        instructions = newer_instructions(path)
+        if instructions:
+            found.append(f"{path.relative_to(folder)}: {', '.join(instructions[:6])}")
+    if found:
+        raise SystemExit(
+            "These bundled files need a newer CPU than the x86-64 baseline:\n  "
+            + "\n  ".join(found)
+            + "\nBuild the Linux helper with tools/build-browser-linux."
+        )
+    print("Helper bundle runs on the x86-64 baseline")
+
+
+if __name__ == "__main__":
+    main()

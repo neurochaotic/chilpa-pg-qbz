@@ -66,7 +66,9 @@ for name in ("COPYING", "NOTICE", "LICENSE-INDEX"):
 shutil.copy2(root / "browser/vendor/LICENSE", folder / "LICENSE-ZBQ")
 
 shutil.copy2(root / "browser/icon.png", folder / "icon.png")
-version = json.loads((root / "manifest.json").read_text())["version"]
+if sys.platform == "linux" and platform.machine() == "x86_64":
+    subprocess.run([sys.executable, str(root / "tools/check-baseline"), str(folder)], check=True)
+version =json.loads((root / "manifest.json").read_text())["version"]
 system = "macos" if sys.platform == "darwin" else "linux"
 architecture = {"arm64": "aarch64", "AMD64": "x86_64"}.get(platform.machine(), platform.machine())
 archive = root / f"dist/qbz-browser-{version}-{system}-{architecture}.tar.gz"

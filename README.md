@@ -101,14 +101,19 @@ may break capture; this integration uses internal web-player interfaces.
 ## Build and verification
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install -r browser/requirements.txt pyinstaller==6.19.0
-.venv/bin/python tools/build-browser
+python3 tools/build-browser-linux
 python3 tools/build-native
 python3 -m unittest discover -s browser/tests -v
 node browser/tests/capture.cjs
 cargo test --locked -p pg-qbz --lib
 ```
+
+The helper bundle carries the interpreter and C libraries of the machine that
+builds it, so on Linux `tools/build-browser-linux` builds it in a pinned Debian 12
+image with Docker. A host compiled for its own processor would make a bundle that
+stops with "Illegal instruction" on older CPUs. `tools/build-browser` runs
+`tools/check-baseline` on Linux and refuses a bundle that needs more than the
+x86-64 baseline.
 
 `tools/smoke-setup` installs the exact ZIP in an isolated host and exercises the
 native login controls, automatic return, cold-session verification and disable lifecycle.
@@ -127,7 +132,9 @@ Linux x86_64 and macOS Apple Silicon have preview packages. The macOS package
 passed the RPC and managed-helper checks, including Firefox and FFmpeg detection
 and shutdown. Sign-in and playback on macOS were validated with 0.1.4; 0.1.5
 changes no macOS-specific code path.
-Build the macOS helper with Python 3.14 and the same commands above. Current
+Build the macOS helper in a Python 3.14 virtual environment:
+`python3 -m venv .venv`, `.venv/bin/pip install -r browser/requirements.txt pyinstaller==6.19.0`
+and `.venv/bin/python tools/build-browser`, then the commands above. Current
 Chilpa process plugins do not run on Windows; a Firefox `.exe` picker does not
 remove that host limitation.
 

@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Build the Linux helper bundle with Debian 12's Python, for any x86-64 CPU.
+
+The bundle carries the interpreter and C libraries of the machine that builds
+it, so it is built in a fixed Debian 12 image: Debian compiles for the x86-64
+baseline, and its glibc 2.36 keeps the bundle's floor below the plugin's.
+Writes dist/browser/qbz-browser and the archive, like tools/build-browser.
+"""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+# python:3.13-slim-bookworm with Python 3.13.18.
+IMAGE = "python@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3"
+SCRIPT = r"""
+set -euo pipefail
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends binutils >/dev/null
+mkdir /work
+tar -C /src --exclude=./.venv --exclude=./target --exclude=./dist --exclude=./build --exclude=./.git -cf - . | tar -C /work -xf -
+pip install --quiet --no-cache-dir --root-user-action=ignore -r /work/browser/requirements-build.txt
+cd /work
+python tools/build-browser | tee /tmp/build.out
+archive=$(sed -n 's#^/work/dist/##p' /tmp/build.out | tail -1)
+rm -rf /out/browser/qbz-browser
+mkdir -p /out/browser
+cp -a dist/browser/qbz-browser /out/browser/
+cp "dist/$archive" /out/
+chown -R "$OWNER" /out/browser "/out/$archive"
+"""
+
+root = Path(__file__).resolve().parents[1]
+if shutil.which("docker") is None:
+    raise SystemExit("Docker is required to build the Linux helper bundle")
+(root / "dist").mkdir(exist_ok=True)
+subprocess.run(
+    [
+        "docker", "run", "--rm",
+        "--env", f"OWNER={os.getuid()}:{os.getgid()}",
+        "--volume", f"{root}:/src:ro",
+        "--volume", f"{root / 'dist'}:/out",
+        IMAGE, "bash", "-c", SCRIPT,
+    ],
+    check=True,
+)
