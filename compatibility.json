@@ -979,12 +979,12 @@
       "chilpa#53: on an Ivy Bridge i7-3630QM the 0.1.5 helper stopped with Illegal instruction before its handshake. Its bundle carried the build machine's Python and C libraries compiled with -march=alderlake; tools/check-baseline lists 34 such files in the published 0.1.5 archive and none in 0.1.6.",
       "Packaged helper handshake in Debian 13 containers: native, and under qemu-x86_64 -cpu IvyBridge and Westmere. QEMU also runs the 0.1.5 helper, so this proves startup, not the CPU floor.",
       "Python tests: 51 passed, 3 of them for tools/check-baseline. Capture test passed.",
-      "Rust library tests: 142 passed, 2 ignored."
+      "Rust library tests: 142 passed, 2 ignored.",
+      "chilpa#53 reporter, Intel Core i7-3630QM (Ivy Bridge, no AVX2, BMI2 or MOVBE), 2026-11-28: installed the exact Linux ZIP shared in the issue (778150747cfeae7f…) and reported \"That did it! It is working now.\" The owner accepted this result for the release."
     ],
     "pending": [
-      "Confirmation on a pre-Haswell CPU: the chilpa#53 reporter, or Intel SDE -ivb, -snb and -wsm.",
       "macOS sign-in and playback were not repeated with the 0.1.6 package; they passed with 0.1.4.",
-      "Owner smoke of the exact Linux ZIP."
+      "Linux sign-in and playback with 0.1.6 rest on the reporter's account; no trace of that session was collected."
     ],
     "macos": {
       "plugin_zip_sha256": "5b81bc52934890f9ef29d4a76b973a226cbc69c6db08ac00f37ddc7f8b2fc073",
