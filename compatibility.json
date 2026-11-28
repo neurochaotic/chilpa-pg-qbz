@@ -865,7 +865,7 @@
   },
   "package_name": "pg-qbz",
   "source_name": "Qobuz",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "validation_pending": false,
   "manifest_only_revision": {
     "original_tested_zip_sha256": "80d256ea96bb32feaf6a52511c5852acb138790ec566fe7999c4f90669edd3ce",
@@ -968,5 +968,23 @@
       },
       "exact_zip_helper": "macOS 26.6.2: first start of the new bundle answered in 8.01 s, of which 0.21 s ran inside the helper; detection followed the handshake."
     }
+  },
+  "release_0_1_6": {
+    "plugin_zip_sha256": "778150747cfeae7f6f2e78abed22671a1fe1b2cd60c7f6478b48c0aadc6b85fb",
+    "plugin_binary_sha256": "c08556fb64e2edd01290f0d64d00415b6448b2f637e2c63e983e4f87c4cdf1d0",
+    "companion_archive_sha256": "fa8e0bb82ea3cc4265850705e861f9de137536f0e5f7161504d17ddfea9300b0",
+    "linux_glibc_floor": "2.38 for the plugin; 2.36 for the helper bundle, now built with Debian 12's Python 3.13.18",
+    "linux_cpu_floor": "x86-64 baseline: tools/check-baseline refuses a helper bundle with BMI1/2, LZCNT, MOVBE, ADX, FMA or AVX2 code outside libcrypto and zstd, which choose their code at run time",
+    "checks": [
+      "chilpa#53: on an Ivy Bridge i7-3630QM the 0.1.5 helper stopped with Illegal instruction before its handshake. Its bundle carried the build machine's Python and C libraries compiled with -march=alderlake; tools/check-baseline lists 34 such files in the published 0.1.5 archive and none in 0.1.6.",
+      "Packaged helper handshake in Debian 13 containers: native, and under qemu-x86_64 -cpu IvyBridge and Westmere. QEMU also runs the 0.1.5 helper, so this proves startup, not the CPU floor.",
+      "Python tests: 51 passed, 3 of them for tools/check-baseline. Capture test passed.",
+      "Rust library tests: 142 passed, 2 ignored."
+    ],
+    "pending": [
+      "Confirmation on a pre-Haswell CPU: the chilpa#53 reporter, or Intel SDE -ivb, -snb and -wsm.",
+      "The macOS package is not rebuilt for 0.1.6; its helper is built on Apple Silicon and is unaffected.",
+      "Owner smoke of the exact Linux ZIP."
+    ]
   }
 }

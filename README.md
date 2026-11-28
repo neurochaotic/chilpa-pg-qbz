@@ -5,7 +5,7 @@ and a host-managed Firefox companion for sign-in and audio preparation. It has i
 own identity, `io.github.vicrodh.qbz`, and does not replace another Qobuz plugin.
 The package is named `pg-qbz`; the sidebar and search advertise it as Qobuz.
 
-Version 0.1.5 is a preview for Chilpa 0.1.3 and later, with managed desktop
+Version 0.1.6 is a preview for Chilpa 0.1.3 and later, with managed desktop
 companion support. Chilpa 0.1.2 and earlier cannot load this plugin. Download the
 package for your platform from [Releases](https://github.com/vicrodh/chilpa-pg-qbz/releases).
 The published Linux build requires glibc 2.38 or later; the Apple Silicon build
@@ -29,8 +29,8 @@ audio is exposed to Chilpa. Complete PCM is also checked against the FLAC checks
 
 ## Setup
 
-1. Install `pg-qbz-0.1.5-linux-x86_64.zip` on Linux or
-   `pg-qbz-0.1.5-macos-aarch64.zip` on Apple Silicon, in a Chilpa build with the
+1. Install `pg-qbz-0.1.6-linux-x86_64.zip` on Linux or
+   `pg-qbz-0.1.6-macos-aarch64.zip` on Apple Silicon, in a Chilpa build with the
    desktop companion contract. Approve the displayed permissions, including the desktop helper.
 2. Open Qobuz settings. Chilpa starts the bundled helper and detects Firefox. If
    Firefox is missing, choose its installation using the native file picker.
@@ -130,8 +130,8 @@ fixture coverage; complete live collection rendering has not been revalidated.
 See `compatibility.json` for reviewed SDK/host pins and the validation matrix.
 Linux x86_64 and macOS Apple Silicon have preview packages. The macOS package
 passed the RPC and managed-helper checks, including Firefox and FFmpeg detection
-and shutdown. Sign-in and playback on macOS were validated with 0.1.4; 0.1.5
-changes no macOS-specific code path.
+and shutdown. Sign-in and playback on macOS were validated with 0.1.4; 0.1.5 and
+0.1.6 change no macOS-specific code path.
 Build the macOS helper in a Python 3.14 virtual environment:
 `python3 -m venv .venv`, `.venv/bin/pip install -r browser/requirements.txt pyinstaller==6.19.0`
 and `.venv/bin/python tools/build-browser`, then the commands above. Current
