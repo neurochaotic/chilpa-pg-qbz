@@ -124,6 +124,9 @@ class Setup:
                 parsed = urlsplit(decoder)
                 if parsed.scheme == "file" and parsed.netloc in ("", "localhost"):
                     decoder = unquote(parsed.path)
+                    # file:///C:/x names C:/x: the slash before the drive is the URL's.
+                    if sys.platform == "win32" and decoder.startswith("/"):
+                        decoder = decoder[1:]
                 if not self.valid_path(decoder):
                     raise ValueError("Choose an installed FFmpeg executable")
                 self.companion.args.ffmpeg = str(normalize(decoder))

@@ -29,6 +29,7 @@ class SnapTests(unittest.TestCase):
         with patch("launch.sys.platform", "linux"):
             self.assertTrue(launch.snap_firefox(str(wrapper)))
 
+    @unittest.skipIf(sys.platform == "win32", "a Snap launcher is Linux only, and a link there needs a privilege")
     def test_a_link_to_the_snap_launcher_is_snap(self):
         link = self.root / "firefox"
         link.symlink_to("/usr/bin/snap")
@@ -72,7 +73,9 @@ class StartupTraceTests(unittest.TestCase):
         self.assertIn(" started pid=", log)
         self.assertIn(" listening port=4711", log)
         self.assertIn("failed error=RuntimeError: fixture failure at=test_launch.py:", log)
-        self.assertEqual(mode, 0o600)
+        # Windows keeps no POSIX mode: the file is private by its folder's ACL.
+        if sys.platform != "win32":
+            self.assertEqual(mode, 0o600)
 
     def test_an_unwritable_folder_never_stops_the_helper(self):
         with tempfile.TemporaryDirectory() as directory:
