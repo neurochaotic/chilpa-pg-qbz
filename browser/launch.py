@@ -116,6 +116,10 @@ def command(mode, executable, profile, port, headless):
     ]
     if headless:
         result.append("--headless")
+    # On Windows firefox.exe is a launcher that hands off to the browser and
+    # exits; this keeps it running for as long as the browser does.
+    if sys.platform == "win32":
+        result.append("--wait-for-browser")
     return result + ["about:blank"]
 
 

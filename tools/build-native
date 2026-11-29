@@ -49,7 +49,7 @@ def build():
     for name, source in sources.items():
         shutil.copy2(source, destination / name)
     companion = ROOT / "dist/browser/qbz-browser"
-    if not (companion / "qbz-browser").is_file():
+    if not (companion / ("qbz-browser.exe" if sys.platform == "win32" else "qbz-browser")).is_file():
         raise SystemExit("Build the managed browser runtime with tools/build-browser first")
     shutil.copytree(companion, destination / "browser", dirs_exist_ok=True)
     archive = destination.parent / f"{destination.name}.zip"

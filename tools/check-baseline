@@ -24,6 +24,15 @@ NEWER_CPU = re.compile(
 # These carry newer instructions behind a CPUID check and pick the path at run
 # time: OpenSSL's libcrypto and zstd's DYNAMIC_BMI2 code in the PyPI wheel.
 RUNTIME_DISPATCH = ("libcrypto.so.", "_zstd.")
+# The same libraries as Windows names them, and two that only Windows
+# bundles: python.org's python3XY.dll runs its AVX2 path only when the flag
+# MSVC's CPUID check sets says so, and the PyInstaller launcher
+# (qbz-browser.exe) carries the C runtime's math functions, which choose
+# FMA3 at run time.
+WINDOWS_RUNTIME_DISPATCH = ("libcrypto-", "_zstd.", "python3", "qbz-browser.exe")
+WINDOWS = sys.platform == "win32"
+# On Windows the bundle is PE files, read by LLVM's disassembler.
+DISASSEMBLER = "llvm-objdump" if WINDOWS else "objdump"
 
 
 def is_elf(path):
@@ -31,9 +40,16 @@ def is_elf(path):
         return binary.read(4) == b"\x7fELF"
 
 
+def is_program(path):
+    if not WINDOWS:
+        return is_elf(path)
+    with path.open("rb") as binary:
+        return binary.read(2) == b"MZ"
+
+
 def newer_instructions(path):
     listing = subprocess.run(
-        ["objdump", "-d", "--no-show-raw-insn", str(path)], capture_output=True, text=True, check=True
+        [DISASSEMBLER, "-d", "--no-show-raw-insn", str(path)], capture_output=True, text=True, check=True
     ).stdout
     return sorted({match.group(1) for match in NEWER_CPU.finditer(listing)})
 
@@ -42,13 +58,13 @@ def main():
     if len(sys.argv) != 2:
         raise SystemExit("Usage: tools/check-baseline BUNDLE_FOLDER")
     folder = Path(sys.argv[1])
-    if shutil.which("objdump") is None:
-        raise SystemExit("objdump (binutils) is required to check the helper bundle")
+    if shutil.which(DISASSEMBLER) is None:
+        raise SystemExit(f"{DISASSEMBLER} is required to check the helper bundle")
     found = []
     for path in sorted(folder.rglob("*")):
-        if path.is_symlink() or not path.is_file() or not is_elf(path):
+        if path.is_symlink() or not path.is_file() or not is_program(path):
             continue
-        if path.name.startswith(RUNTIME_DISPATCH):
+        if path.name.startswith(WINDOWS_RUNTIME_DISPATCH if WINDOWS else RUNTIME_DISPATCH):
             continue
         instructions = newer_instructions(path)
         if instructions:
@@ -57,7 +73,7 @@ def main():
         raise SystemExit(
             "These bundled files need a newer CPU than the x86-64 baseline:\n  "
             + "\n  ".join(found)
-            + "\nBuild the Linux helper with tools/build-browser-linux."
+            + ("" if WINDOWS else "\nBuild the Linux helper with tools/build-browser-linux.")
         )
     print("Helper bundle runs on the x86-64 baseline")
 

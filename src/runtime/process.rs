@@ -80,7 +80,7 @@ impl Invocation {
 
 pub async fn serve<R, W>(input: R, mut output: W)
 where
-  R: AsyncRead + Unpin,
+  R: AsyncRead + Send + Unpin + 'static,
   W: AsyncWrite + Send + Unpin + 'static,
 {
   let (replies, mut queue) = mpsc::channel::<Value>(64);
@@ -96,14 +96,35 @@ where
   let mut service = None;
   let mut delivery = None;
   let mut requests = JoinSet::new();
-  let mut lines = BufReader::new(input).lines();
-  while let Ok(Some(line)) = lines.next_line().await {
-    let Some(invocation) = Invocation::decode(&line) else {
-      continue;
-    };
+  // Replies to this plugin's own host calls are matched as they arrive, even
+  // while the loop below waits for room among its requests: a request that
+  // waits on the host must never wait behind itself.
+  let started = Arc::new(std::sync::OnceLock::<Arc<Runtime>>::new());
+  let (incoming, mut lines) = mpsc::channel::<Invocation>(256);
+  let replies_to = started.clone();
+  let reader = tokio::spawn(async move {
+    let mut input = BufReader::new(input).lines();
+    while let Ok(Some(line)) = input.next_line().await {
+      let Some(invocation) = Invocation::decode(&line) else {
+        continue;
+      };
+      if invocation.operation == "host.reply" {
+        if let Some(runtime) = replies_to.get() {
+          runtime.host_reply(&invocation.arguments).await;
+        }
+        continue;
+      }
+      if incoming.send(invocation).await.is_err() {
+        break;
+      }
+    }
+  });
+  while let Some(invocation) = lines.recv().await {
     if invocation.operation == "initialize" {
       match initialize(&mut service, &invocation.arguments) {
         Ok(runtime) => {
+          runtime.attach_host(replies.clone());
+          let _ = started.set(runtime.clone());
           // Install host permissions and the private desktop channel before background work.
           invocation.execute(runtime.clone(), replies.clone()).await;
           if delivery.is_none() {
@@ -136,6 +157,7 @@ where
     }
     requests.spawn(invocation.execute(runtime.clone(), replies.clone()));
   }
+  let _ = reader.await;
   while requests.join_next().await.is_some() {}
   if let Some(delivery) = delivery {
     delivery.abort();

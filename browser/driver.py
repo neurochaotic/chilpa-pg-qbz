@@ -6,6 +6,7 @@ import os
 import re
 from pathlib import Path
 import socket
+import sys
 from websockets.asyncio.client import connect
 from launch import command as launch_command, external_environment
 
@@ -312,6 +313,14 @@ class Browser:
                 await process.wait()
             self.instance = None
         if self.process and self.process.returncode is None:
+            if sys.platform == "win32":
+                # The launcher's own process tree, by its process ID: ending
+                # the launcher alone would leave the browser running.
+                killer = await asyncio.create_subprocess_exec(
+                    "taskkill", "/PID", str(self.process.pid), "/T", "/F",
+                    stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+                )
+                await killer.wait()
             try:
                 self.process.terminate()
             except ProcessLookupError:

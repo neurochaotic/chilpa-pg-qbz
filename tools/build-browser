@@ -3,6 +3,7 @@
 
 import hashlib
 import json
+import os
 import platform
 from pathlib import Path
 import subprocess
@@ -11,8 +12,10 @@ import shutil
 import tarfile
 
 root = Path(__file__).resolve().parents[1]
-if sys.platform not in ("linux", "darwin"):
-    raise SystemExit("The managed browser package requires Linux or macOS.")
+if sys.platform not in ("linux", "darwin", "win32"):
+    raise SystemExit("The managed browser package requires Linux, macOS or Windows.")
+# PyInstaller separates source and destination with the path separator.
+SEPARATOR = os.pathsep
 subprocess.run(
     [
         sys.executable,
@@ -32,11 +35,11 @@ subprocess.run(
         "--paths",
         str(root / "browser"),
         "--add-data",
-        str(root / "browser/vendor") + ":vendor",
+        str(root / "browser/vendor") + SEPARATOR + "vendor",
         "--add-data",
-        str(root / "browser/capture.js") + ":.",
+        str(root / "browser/capture.js") + SEPARATOR + ".",
         "--add-data",
-        str(root / "browser/icon.png") + ":.",
+        str(root / "browser/icon.png") + SEPARATOR + ".",
         "--exclude-module",
         "PySide6",
         "--exclude-module",
@@ -66,10 +69,10 @@ for name in ("COPYING", "NOTICE", "LICENSE-INDEX"):
 shutil.copy2(root / "browser/vendor/LICENSE", folder / "LICENSE-ZBQ")
 
 shutil.copy2(root / "browser/icon.png", folder / "icon.png")
-if sys.platform == "linux" and platform.machine() == "x86_64":
+if (sys.platform == "linux" and platform.machine() == "x86_64") or sys.platform == "win32":
     subprocess.run([sys.executable, str(root / "tools/check-baseline"), str(folder)], check=True)
 version =json.loads((root / "manifest.json").read_text())["version"]
-system = "macos" if sys.platform == "darwin" else "linux"
+system = {"darwin": "macos", "win32": "windows"}.get(sys.platform, "linux")
 architecture = {"arm64": "aarch64", "AMD64": "x86_64"}.get(platform.machine(), platform.machine())
 archive = root / f"dist/qbz-browser-{version}-{system}-{architecture}.tar.gz"
 with tarfile.open(archive, "w:gz") as tar:

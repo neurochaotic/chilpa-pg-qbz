@@ -145,7 +145,7 @@ fn desktop_endpoint_validation_rejects_privileged_ports_and_invalid_keys() {
     (48639, "short".into(), false),
     (48639, "x ".repeat(32), false),
   ] {
-    assert_eq!(BrowserConnection { port, key }.validate().is_ok(), valid);
+    assert_eq!(BrowserConnection { port, key, relay: false }.validate().is_ok(), valid);
   }
 }
 

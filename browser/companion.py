@@ -15,6 +15,7 @@ import secrets
 import shutil
 import signal
 import sys
+import threading
 import time
 from aiohttp import web
 from driver import Browser, BrowserSessionExpired, BrowserPageOperationError
@@ -693,7 +694,17 @@ async def run(args, trace):
                     loop.remove_reader(sys.stdin.fileno())
                     trace.note("host closed")
                     companion.stopping.set()
-            loop.add_reader(sys.stdin.fileno(), input_closed)
+            if sys.platform == "win32":
+                # Windows' event loop does not watch a pipe; a thread waits
+                # for the host to close it.
+                def wait_for_input_end():
+                    while sys.stdin.buffer.read1(4096):
+                        pass
+                    trace.note("host closed")
+                    loop.call_soon_threadsafe(companion.stopping.set)
+                threading.Thread(target=wait_for_input_end, daemon=True).start()
+            else:
+                loop.add_reader(sys.stdin.fileno(), input_closed)
             print(json.dumps({"protocol": 1, "port": companion.port, "key": companion.key}), flush=True)
             trace.note("handshake")
             companion.setup.begin(trace)
@@ -712,8 +723,11 @@ async def run(args, trace):
                 )
         if not args.managed:
             print("Qobuz browser ready", flush=True)
-        for sig in (signal.SIGINT, signal.SIGTERM):
-            asyncio.get_running_loop().add_signal_handler(sig, companion.stopping.set)
+        # Windows' event loop takes no signal handlers; Ctrl+C still ends
+        # the run through KeyboardInterrupt.
+        if sys.platform != "win32":
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                asyncio.get_running_loop().add_signal_handler(sig, companion.stopping.set)
         await companion.stopping.wait()
     finally:
         await companion.close()

@@ -42,6 +42,15 @@ impl Runtime {
     })
   }
 
+  /// The channel this plugin's host calls go out on.
+  pub fn attach_host(&self, out: tokio::sync::mpsc::Sender<Value>) {
+    self.session.access.host.attach(out);
+  }
+
+  pub async fn host_reply(&self, params: &Value) {
+    self.session.access.host.reply(params).await;
+  }
+
   pub async fn flush_reports(&self) {
     if !self.session.network.load(Ordering::Relaxed) {
       return;

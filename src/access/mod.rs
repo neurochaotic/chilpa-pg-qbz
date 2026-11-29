@@ -7,8 +7,10 @@ use std::{
   sync::OnceLock,
   time::{Duration, Instant},
 };
+mod host;
 mod transport;
 mod view;
+pub use host::Host;
 use tokio::sync::Mutex;
 use transport::BrowserConnection;
 
@@ -21,6 +23,7 @@ struct State {
   last_warm: Option<Instant>,
 }
 pub struct AccessController {
+  pub host: Host,
   state: Mutex<State>,
   network: reqwest::Client,
   managed: OnceLock<Value>,
@@ -29,6 +32,7 @@ pub struct AccessController {
 impl AccessController {
   pub fn new(_directory: &Path) -> Self {
     Self {
+      host: Host::default(),
       managed: OnceLock::new(),
       activation: Mutex::new(()),
       state: Mutex::new(State::default()),
