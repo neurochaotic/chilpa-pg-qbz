@@ -865,7 +865,7 @@
   },
   "package_name": "pg-qbz",
   "source_name": "Qobuz",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "validation_pending": false,
   "manifest_only_revision": {
     "original_tested_zip_sha256": "80d256ea96bb32feaf6a52511c5852acb138790ec566fe7999c4f90669edd3ce",
@@ -999,5 +999,24 @@
       "rpc_smoke": "passed: release RPC, missing-helper guidance, event negotiation, signed-out discard, no false reports",
       "exact_zip_helper": "macOS 26.6.2, Python 3.14.5: first start of the bundle from the exact ZIP answered in 9.53 s; EOF shutdown exited 0."
     }
+  },
+  "release_0_1_7": {
+    "windows_plugin_zip_sha256": "ec6eb8bccf11b37f7084fb8d8b77288de821dc93e479d6f766fe42e9073cb968",
+    "windows_plugin_binary_sha256": "ca79e720ce8dd1c21b149940bdaee8764cc075eaa5db530bca64263a78be0ec3",
+    "windows_companion_archive_sha256": "e84143dceafd1e70773ce9fb4eb19707d38610effcdb277970cb490f9959b324",
+    "changes": [
+      "Windows x86_64 package: the plugin and its managed browser helper run inside Chilpa's Windows plugin sandbox.",
+      "An FFmpeg chosen in the Windows file dialog (file:///C:/...) is accepted; the leading slash before the drive is dropped, as the Firefox choice already did."
+    ],
+    "windows_cpu_floor": "x86-64 baseline: tools/build-browser runs tools/check-baseline on the Windows helper bundle; the Rust plugin builds for the default x86-64 target",
+    "checks": [
+      "Windows 11, Rust tests: 146 passed, 2 ignored; process suites 4 and 7 passed.",
+      "Windows 11, Python tests: 47 passed, 4 skipped (Snap and POSIX file modes).",
+      "Owner smoke on Windows with the 0.1.6-based Windows build of the same plugin code: sign-in, browsing and playback through WASAPI exclusive on a USB DAC."
+    ],
+    "pending": [
+      "Owner smoke of the exact 0.1.7 Windows ZIP.",
+      "Linux and macOS 0.1.7 packages are not built or smoked. 0.1.7 also changes code they run: host-call replies get a reader of their own in src/runtime/process.rs, the browser transport is split into direct and relayed calls, and the helper's companion and launch code gained Windows branches."
+    ]
   }
 }
