@@ -25,6 +25,9 @@ with tempfile.TemporaryDirectory(prefix='plugin-plugin-smoke-') as profile:
     lines = queue.Queue()
     threading.Thread(target=lambda: [lines.put(line) for line in iter(process.stdout.readline, '')] + [lines.put('')],
                      daemon=True).start()
+    # Its log is read apart too, so it never fills the pipe and never blocks a call.
+    errors = []
+    threading.Thread(target=lambda: [errors.append(line) for line in iter(process.stderr.readline, '')], daemon=True).start()
     next_id = 0
     def call(method, params):
         global next_id
@@ -35,7 +38,9 @@ with tempfile.TemporaryDirectory(prefix='plugin-plugin-smoke-') as profile:
             line = lines.get(timeout=60)
         except queue.Empty:
             raise RuntimeError('Plugin response timed out') from None
-        require(bool(line), 'Plugin ended: ' + process.stderr.read(2000))
+        if not line:
+            process.wait(timeout=5)
+            raise RuntimeError('Plugin ended: ' + ''.join(errors)[-2000:])
         response = json.loads(line)
         require(response.get('id') == next_id, 'Plugin response order differs')
         require('error' not in response, 'Plugin returned an RPC error')
