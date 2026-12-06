@@ -32,8 +32,8 @@ audio is exposed to Chilpa. Complete PCM is also checked against the FLAC checks
 ## Setup
 
 1. Install the package for your system and processor, for example
-   `0.1.7-linux-x86_64.zip`, `0.1.7-macos-aarch64.zip` or
-   `0.1.7-windows-x86_64.zip`, in a Chilpa build with the desktop companion
+   `pg-qbz-0.1.7-linux-x86_64.zip`, `pg-qbz-0.1.7-macos-aarch64.zip` or
+   `pg-qbz-0.1.7-windows-x86_64.zip`, in a Chilpa build with the desktop companion
    contract. Approve the displayed permissions, including the desktop helper.
 2. Open Qobuz settings. Chilpa starts the bundled helper and detects Firefox. If
    Firefox is missing, choose its installation using the native file picker.

@@ -129,11 +129,31 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+      - name: Name the packages as earlier releases did
+        env:
+          PREFIX: pg-qbz-
+        run: |
+          python3 - <<'EOF'
+          import hashlib, os, pathlib
+          platforms = {"x86_64-unknown-linux-gnu": "linux-x86_64", "aarch64-unknown-linux-gnu": "linux-aarch64",
+                       "x86_64-apple-darwin": "macos-x86_64", "aarch64-apple-darwin": "macos-aarch64",
+                       "x86_64-pc-windows-msvc": "windows-x86_64"}
+          folder = pathlib.Path("artifacts")
+          sums = []
+          for package in sorted(folder.glob("*.zip")):
+              version, target = package.stem.split("-", 1)
+              name = f"{os.environ['PREFIX']}{version}-{platforms.get(target, target)}.zip"
+              package.rename(folder / name)
+              sums.append(f"{hashlib.sha256((folder / name).read_bytes()).hexdigest()}  {name}")
+          for stale in folder.glob("*.zip.sha256"):
+              stale.unlink()
+          (folder / "SHA256SUMS").write_text("\n".join(sorted(sums, key=lambda line: line.split()[1])) + "\n")
+          EOF
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "$TAG" --notes "Packages for every platform. Draft until published." \
-            artifacts/*.zip artifacts/*.zip.sha256
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --prerelease --verify-tag \
+            --title "QBZ (Qobuz client) ${TAG#v}" --notes "Packages for every platform. Draft until published." \
+            artifacts/*.zip artifacts/SHA256SUMS
