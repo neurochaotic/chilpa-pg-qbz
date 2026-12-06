@@ -1,0 +1,139 @@
+name: Package checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build the browser helper on Debian 12's Python
+        run: python3 tools/build-browser-linux
+      - name: Test, package and smoke on Debian 12
+        run: |
+          docker build -f tools/ci-linux.Dockerfile -t plugin-ci .
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e CARGO_HOME=/tmp/cargo \
+            -v "$PWD:/source" plugin-ci sh tools/ci-linux
+      - name: Verify and checksum the packages
+        run: python3 tools/check-package
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qbz-linux-${{ matrix.arch }}-${{ github.sha }}
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+            dist/package-check.json
+          if-no-files-found: error
+          retention-days: 30
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-aarch64
+            runner: macos-15
+          - platform: macos-x86_64
+            runner: macos-26-intel
+          - platform: windows-x86_64
+            runner: windows-2022
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '14.0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Keep the committed line endings
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # pinned installer
+        with:
+          toolchain: 1.96.0
+      - name: Install NASM and put llvm-objdump on the path
+        if: runner.os == 'Windows'
+        run: |
+          choco install nasm --no-progress -y
+          echo "C:\\Program Files\\NASM" >> "$GITHUB_PATH"
+          echo "C:\\Program Files\\LLVM\\bin" >> "$GITHUB_PATH"
+      - name: Build and test the browser helper
+        run: |
+          python -m pip install -r browser/requirements-build.txt
+          python -m unittest discover -s browser/tests -v
+          python tools/build-browser
+      - name: Test, package and smoke the plugin
+        run: |
+          cargo fetch --locked
+          cargo test --workspace --locked --offline
+          python tools/build-native
+          python tools/smoke dist/*-${{ matrix.platform }}/plugin
+      - name: Verify and checksum the packages
+        run: python tools/check-package
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qbz-${{ matrix.platform }}-${{ github.sha }}
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+            dist/package-check.json
+          if-no-files-found: error
+          retention-days: 30
+
+  # A version tag gathers every platform's package into a draft release. It
+  # stays a draft until it is published by hand.
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, native]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "$TAG" --notes "Packages for every platform. Draft until published." \
+            artifacts/*.zip artifacts/*.zip.sha256

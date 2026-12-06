@@ -8,9 +8,10 @@ The package is named `pg-qbz`; the sidebar and search advertise it as Qobuz.
 Version 0.1.7 is a preview for Chilpa 0.1.3 and later, with managed desktop
 companion support. Chilpa 0.1.2 and earlier cannot load this plugin. Download the
 package for your platform from [Releases](https://github.com/vicrodh/chilpa-pg-qbz/releases).
-The published Linux build requires glibc 2.38 or later; the Apple Silicon build
-requires macOS 26 or later; the Windows build requires a Chilpa release for
-Windows. These are the bundled runtime's platform requirements.
+Packages exist for Linux (x86_64 and arm64, glibc 2.36 or later), macOS (Apple
+Silicon and Intel, macOS 14 or later) and Windows (x86_64, Chilpa 0.1.4 or
+later). CI builds each one on its own platform: Linux in a pinned Debian 12
+image, macOS and Windows with Python 3.13.
 
 Firefox is required and runs in the background while the plugin prepares audio.
 The Qobuz web player handles stream decryption inside Firefox; neither Chilpa nor
@@ -30,10 +31,10 @@ audio is exposed to Chilpa. Complete PCM is also checked against the FLAC checks
 
 ## Setup
 
-1. Install `pg-qbz-0.1.7-linux-x86_64.zip` on Linux,
-   `pg-qbz-0.1.7-macos-aarch64.zip` on Apple Silicon or
-   `pg-qbz-0.1.7-windows-x86_64.zip` on Windows, in a Chilpa build with the
-   desktop companion contract. Approve the displayed permissions, including the desktop helper.
+1. Install the package for your system and processor, for example
+   `0.1.7-linux-x86_64.zip`, `0.1.7-macos-aarch64.zip` or
+   `0.1.7-windows-x86_64.zip`, in a Chilpa build with the desktop companion
+   contract. Approve the displayed permissions, including the desktop helper.
 2. Open Qobuz settings. Chilpa starts the bundled helper and detects Firefox. If
    Firefox is missing, choose its installation using the native file picker.
 3. Press **Sign in with Firefox**. Sign in on Qobuz's own page. When the session is
@@ -130,7 +131,7 @@ global search, then plays from a search result. Library and edit contracts retai
 fixture coverage; complete live collection rendering has not been revalidated.
 
 See `compatibility.json` for reviewed SDK/host pins and the validation matrix.
-Linux x86_64, macOS Apple Silicon and Windows x86_64 have preview packages. The macOS package
+Linux, macOS and Windows have preview packages. The macOS package
 passed the RPC and managed-helper checks, including Firefox and FFmpeg detection
 and shutdown. Sign-in and playback on macOS were validated with 0.1.4; 0.1.5 to
 0.1.7 change no macOS-specific code path.

@@ -3,9 +3,10 @@
 import argparse
 import json
 import pathlib
-import selectors
+import queue
 import subprocess
 import tempfile
+import threading
 
 parser = argparse.ArgumentParser()
 parser.add_argument('binary', type=pathlib.Path)
@@ -20,16 +21,22 @@ with tempfile.TemporaryDirectory(prefix='plugin-plugin-smoke-') as profile:
     cache.mkdir()
     directories = {'data_dir':profile, 'cache_dir':str(cache)}
     process = subprocess.Popen([str(args.binary.resolve())], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    selector = selectors.DefaultSelector()
-    selector.register(process.stdout, selectors.EVENT_READ)
+    # Pipes cannot be polled on Windows, so a thread hands each answer line over.
+    lines = queue.Queue()
+    threading.Thread(target=lambda: [lines.put(line) for line in iter(process.stdout.readline, '')] + [lines.put('')],
+                     daemon=True).start()
     next_id = 0
     def call(method, params):
         global next_id
         next_id += 1
         process.stdin.write(json.dumps({'jsonrpc':'2.0','id':next_id,'method':method,'params':params})+'\n')
         process.stdin.flush()
-        require(bool(selector.select(60)), 'Plugin response timed out')
-        response = json.loads(process.stdout.readline())
+        try:
+            line = lines.get(timeout=60)
+        except queue.Empty:
+            raise RuntimeError('Plugin response timed out') from None
+        require(bool(line), 'Plugin ended: ' + process.stderr.read(2000))
+        response = json.loads(line)
         require(response.get('id') == next_id, 'Plugin response order differs')
         require('error' not in response, 'Plugin returned an RPC error')
         return response['result']
@@ -55,4 +62,3 @@ with tempfile.TemporaryDirectory(prefix='plugin-plugin-smoke-') as profile:
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
-        selector.close()

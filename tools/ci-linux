@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs inside tools/ci-linux.Dockerfile, after tools/build-browser-linux.
+set -eu
+cargo fetch --locked
+cargo test --workspace --locked --offline
+python3 tools/build-native
+python3 tools/smoke dist/*-linux-*/plugin
