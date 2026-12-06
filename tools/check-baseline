@@ -28,8 +28,11 @@ RUNTIME_DISPATCH = ("libcrypto.so.", "_zstd.")
 # bundles: python.org's python3XY.dll runs its AVX2 path only when the flag
 # MSVC's CPUID check sets says so, and the PyInstaller launcher
 # (qbz-browser.exe) carries the C runtime's math functions, which choose
-# FMA3 at run time.
-WINDOWS_RUNTIME_DISPATCH = ("libcrypto-", "_zstd.", "python3", "qbz-browser.exe")
+# FMA3 at run time. Microsoft's C runtime does the same where PyInstaller
+# bundles it: ucrtbase.dll picks its FMA3 math and VCRUNTIME140.dll its AVX2
+# memset from the CPUID flags it reads at start-up, the same files Windows
+# itself runs on older processors. Windows names are compared in lower case.
+WINDOWS_RUNTIME_DISPATCH = ("libcrypto-", "_zstd.", "python3", "qbz-browser.exe", "ucrtbase.", "vcruntime140")
 WINDOWS = sys.platform == "win32"
 # On Windows the bundle is PE files, read by LLVM's disassembler.
 DISASSEMBLER = "llvm-objdump" if WINDOWS else "objdump"
@@ -64,7 +67,8 @@ def main():
     for path in sorted(folder.rglob("*")):
         if path.is_symlink() or not path.is_file() or not is_program(path):
             continue
-        if path.name.startswith(WINDOWS_RUNTIME_DISPATCH if WINDOWS else RUNTIME_DISPATCH):
+        if (path.name.lower().startswith(WINDOWS_RUNTIME_DISPATCH) if WINDOWS
+                else path.name.startswith(RUNTIME_DISPATCH)):
             continue
         instructions = newer_instructions(path)
         if instructions:

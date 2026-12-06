@@ -19,8 +19,8 @@ HASWELL = (
 
 
 @unittest.skipUnless(
-    platform.machine() == "x86_64" and shutil.which("cc") and shutil.which("objdump"),
-    "needs x86-64, cc and objdump",
+    sys.platform == "linux" and platform.machine() == "x86_64" and shutil.which("cc") and shutil.which("objdump"),
+    "needs Linux on x86-64, cc and objdump: the check reads ELF files",
 )
 class BaselineTest(unittest.TestCase):
     def library(self, folder, name, body):
