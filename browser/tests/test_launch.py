@@ -86,5 +86,22 @@ class StartupTraceTests(unittest.TestCase):
             trace.failure(RuntimeError("fixture"))
 
 
+class FlatpakDetectionTests(unittest.TestCase):
+    def test_the_frozen_library_path_does_not_reach_flatpak(self):
+        # A frozen helper puts its bundled libraries first on LD_LIBRARY_PATH.
+        # Passed on, they replace the system ones the host's flatpak links
+        # against, flatpak fails to start, and an installed Firefox Flatpak
+        # reads as missing.
+        with patch.dict(launch.os.environ, {"LD_LIBRARY_PATH": "/bundle/_internal"}), \
+                patch.object(launch.sys, "frozen", True, create=True), \
+                patch("launch.shutil.which", return_value="/usr/bin/flatpak"), \
+                patch("launch.subprocess.run") as run:
+            launch.os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
+            run.return_value.returncode = 0
+            self.assertTrue(launch.flatpak_available())
+            environment = run.call_args.kwargs.get("env", launch.os.environ)
+            self.assertNotIn("LD_LIBRARY_PATH", environment)
+
+
 if __name__ == "__main__":
     unittest.main()

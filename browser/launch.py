@@ -51,6 +51,7 @@ def flatpak_available():
         command
         and subprocess.run(
             [command, "info", "org.mozilla.firefox"],
+            env=external_environment(),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             timeout=5,
